@@ -254,7 +254,9 @@ def validate_translation(seg, target, glossary, expansion=1.5):
         defects.append(("PLACEHOLDER", f"набор плейсхолдеров отличается от {seg['placeholders']}"))
     if not tags_balanced(target):
         defects.append(("TAGS", "нарушена вложенность тегов"))
-    limit = seg.get("max_len") or int(len(seg["text"]) * expansion) + 5
+    limit = seg.get("max_len")
+    if limit is None:
+        limit = int(len(seg["text"]) * expansion) + 5
     if len(target) > limit:
         defects.append(("LENGTH", f"длина {len(target)} превышает лимит {limit}"))
     for src_term, tgt_term in glossary.items():
@@ -343,6 +345,8 @@ def run_tests():
     defects, stat = validate_project(segs, SAMPLE_TRANSLATIONS_RU, SAMPLE_GLOSSARY)
     assert {d["code"] for d in defects} == {"PLACEHOLDER", "MISSING", "TERM", "TAGS"}
     assert stat["with_defects"] == 4
+    restricted = {"text": "A", "placeholders": [], "max_len": 0}
+    assert [code for code, _ in validate_translation(restricted, "X", {})] == ["LENGTH"]
     print("Все тесты пройдены.")
 
 
